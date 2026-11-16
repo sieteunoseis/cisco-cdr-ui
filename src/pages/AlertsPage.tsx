@@ -57,6 +57,14 @@ const LABEL_SCOPABLE_TYPES: AlertRuleType[] = [
 // direction is implied by the chosen metric instead (MOS: worse = lower;
 // jitter/latency/loss: worse = higher), so it's not in this list either.
 const DIRECTION_TYPES: AlertRuleType[] = ["volume_spike", "label_volume"];
+// Types where the label is the selector itself, not an optional scope.
+const LABEL_REQUIRED_TYPES: AlertRuleType[] = ["label_volume", "failed_call"];
+// Types whose breakdown is a list of individual calls, not top numbers.
+const CALL_LIST_TYPES: AlertRuleType[] = [
+  "long_call",
+  "quality_degradation",
+  "failed_call",
+];
 
 const TYPE_LABELS: Record<AlertRuleType, string> = {
   volume_spike: "Volume Spike",
@@ -64,6 +72,7 @@ const TYPE_LABELS: Record<AlertRuleType, string> = {
   label_volume: "Label Volume",
   long_call: "Long Call",
   quality_degradation: "Quality Degradation",
+  failed_call: "Failed Calls",
 };
 
 const METRIC_LABELS: Record<AlertQualityMetric, string> = {
@@ -120,7 +129,11 @@ function thresholdHint(
         case "loss":
           return "Packets — e.g. 10 means alert if any call loses more than 10 packets";
       }
+      break;
+    case "failed_call":
+      return "Count — e.g. 1 means alert on any failed call matching the chosen label (e.g. Emergency → failed 911 calls)";
   }
+  return "";
 }
 
 function formatThreshold(rule: AlertRule): string {
@@ -138,6 +151,8 @@ function formatThreshold(rule: AlertRule): string {
       const worse = rule.metric === "mos" ? "<" : ">";
       return `${rule.metric ? METRIC_LABELS[rule.metric] : "metric"} ${worse} ${formatMetricValue(rule.metric, rule.threshold)}`;
     }
+    case "failed_call":
+      return `≥${rule.threshold} failed`;
   }
 }
 
@@ -217,9 +232,13 @@ function LongCallList({ calls, metric, onCallClick }: LongCallListProps) {
               {c.calledNumber ?? "—"}
             </span>
             <span className="text-muted-foreground shrink-0 ml-2">
-              {metric
-                ? formatMetricValue(metric, c.metricValue ?? 0)
-                : formatDuration(c.durationSeconds ?? 0)}
+              {c.causeValue !== undefined
+                ? `${new Date(c.datetimeOrigination).toLocaleString()} · ${
+                    c.origDevice ?? "—"
+                  } · ${c.causeDescription ?? `Cause ${c.causeValue}`}`
+                : metric
+                  ? formatMetricValue(metric, c.metricValue ?? 0)
+                  : formatDuration(c.durationSeconds ?? 0)}
             </span>
           </button>
         </li>
@@ -309,7 +328,8 @@ export function AlertsPage() {
   const windowValid = WINDOW_RE.test(form.window.trim());
   const thresholdNum = Number(form.threshold);
   const thresholdValid = Number.isFinite(thresholdNum) && thresholdNum > 0;
-  const labelValid = form.type !== "label_volume" || form.labelId !== "";
+  const labelValid =
+    !LABEL_REQUIRED_TYPES.includes(form.type) || form.labelId !== "";
   const canSave =
     form.name.trim() !== "" && windowValid && thresholdValid && labelValid;
 
@@ -459,6 +479,8 @@ export function AlertsPage() {
                           ? ` (worst ${formatMetricValue(r.metric, r.value)})`
                           : ""
                       }${r.labelName ? ` — ${r.labelName}` : ""}`}
+                    {r.type === "failed_call" &&
+                      `${r.current} of ${r.baseline} failed — ${r.labelName ?? "label"}`}
                   </span>
                   {r.triggered && (
                     <Button
@@ -484,9 +506,7 @@ export function AlertsPage() {
                       {breakdownError}
                     </p>
                   )}
-                  {breakdown &&
-                    (r.type === "long_call" ||
-                      r.type === "quality_degradation") && (
+                  {breakdown && CALL_LIST_TYPES.includes(r.type) && (
                       <LongCallList
                         calls={breakdown.calls ?? []}
                         metric={
@@ -497,9 +517,7 @@ export function AlertsPage() {
                         }
                       />
                     )}
-                  {breakdown &&
-                    r.type !== "long_call" &&
-                    r.type !== "quality_degradation" && (
+                  {breakdown && !CALL_LIST_TYPES.includes(r.type) && (
                     <>
                       <BreakdownList
                         title="Top Calling Numbers"
@@ -573,6 +591,7 @@ export function AlertsPage() {
               <option value="label_volume">Label Volume</option>
               <option value="long_call">Long Call</option>
               <option value="quality_degradation">Quality Degradation</option>
+              <option value="failed_call">Failed Calls</option>
             </select>
           </div>
           {form.type === "quality_degradation" && (
@@ -600,11 +619,11 @@ export function AlertsPage() {
               </select>
             </div>
           )}
-          {(form.type === "label_volume" ||
+          {(LABEL_REQUIRED_TYPES.includes(form.type) ||
             LABEL_SCOPABLE_TYPES.includes(form.type)) && (
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">
-                {form.type === "label_volume"
+                {LABEL_REQUIRED_TYPES.includes(form.type)
                   ? "Label"
                   : "Scope to Label (optional)"}
               </label>
@@ -617,7 +636,7 @@ export function AlertsPage() {
                 aria-invalid={!labelValid}
               >
                 <option value="">
-                  {form.type === "label_volume"
+                  {LABEL_REQUIRED_TYPES.includes(form.type)
                     ? "Select a label…"
                     : "None (org-wide)"}
                 </option>

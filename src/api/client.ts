@@ -335,7 +335,8 @@ export type AlertRuleType =
   | "failure_rate"
   | "label_volume"
   | "long_call"
-  | "quality_degradation";
+  | "quality_degradation"
+  | "failed_call";
 
 export type AlertDirection = "above" | "below";
 export type AlertQualityMetric = "mos" | "jitter" | "latency" | "loss";
@@ -423,12 +424,15 @@ export interface AlertBreakdownEntry {
 
 // Shared shape for the two per-call (rather than per-number) breakdown
 // types: long_call sets durationSeconds, quality_degradation sets
-// metricValue.
+// metricValue, failed_call sets causeValue/causeDescription/origDevice.
 export interface LongCallEntry {
   callingNumber: string | null;
   calledNumber: string | null;
   durationSeconds?: number;
   metricValue?: number;
+  causeValue?: number;
+  causeDescription?: string | null;
+  origDevice?: string | null;
   datetimeOrigination: string;
   callId: string;
   callManagerId: string;
