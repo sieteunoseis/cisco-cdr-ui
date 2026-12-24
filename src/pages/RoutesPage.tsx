@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -30,8 +31,21 @@ import {
   type CauseClassName,
 } from "@/api/client";
 
-const SELECT_CLASS =
-  "rounded-md border border-input bg-background px-3 py-2 text-sm";
+function Select({
+  className = "",
+  ...props
+}: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <div className={`relative ${className}`}>
+      <select
+        {...props}
+        className="h-8 w-full appearance-none rounded-lg border border-input bg-background pl-3 pr-9 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+      />
+      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+    </div>
+  );
+}
+
 const TH = "px-3 py-2 text-left font-medium whitespace-nowrap";
 const TD = "px-3 py-1.5 whitespace-nowrap";
 
@@ -199,17 +213,13 @@ function AnomaliesTab() {
           <label className="text-xs text-muted-foreground mb-1 block">
             Window
           </label>
-          <select
-            className={SELECT_CLASS}
-            value={window}
-            onChange={(e) => setWindow(e.target.value)}
-          >
+          <Select value={window} onChange={(e) => setWindow(e.target.value)}>
             <option value="15">15 min</option>
             <option value="30">30 min</option>
             <option value="60">1 hour</option>
             <option value="240">4 hours</option>
             <option value="1440">24 hours</option>
-          </select>
+          </Select>
         </div>
         <div>
           <label className="text-xs text-muted-foreground mb-1 block">
@@ -344,17 +354,13 @@ function AreaCodesTab() {
           <label className="text-xs text-muted-foreground mb-1 block">
             Time range
           </label>
-          <select
-            className={SELECT_CLASS}
-            value={last}
-            onChange={(e) => setLast(e.target.value)}
-          >
+          <Select value={last} onChange={(e) => setLast(e.target.value)}>
             <option value="1h">Last hour</option>
             <option value="6h">Last 6 hours</option>
             <option value="24h">Last 24 hours</option>
             <option value="7d">Last 7 days</option>
             <option value="30d">Last 30 days</option>
-          </select>
+          </Select>
         </div>
         <div>
           <label className="text-xs text-muted-foreground mb-1 block">
@@ -721,8 +727,7 @@ function CauseClassesTab() {
           <label className="text-xs text-muted-foreground mb-1 block">
             Class
           </label>
-          <select
-            className={SELECT_CLASS}
+          <Select
             value={cls}
             onChange={(e) => setCls(e.target.value as CauseClassName)}
           >
@@ -730,7 +735,7 @@ function CauseClassesTab() {
             <option value="user">user</option>
             <option value="capacity">capacity</option>
             <option value="network">network</option>
-          </select>
+          </Select>
         </div>
         <Button size="sm" onClick={save} disabled={cause === ""}>
           Set class
