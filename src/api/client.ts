@@ -551,14 +551,156 @@ export function updateSavedQuery(
   id: string,
   patch: Partial<{ name: string; query: string }>,
 ) {
-  return apiFetch<{ query: SavedQueryRecord }>(
-    `/api/v1/saved-queries/${id}`,
-    { method: "PUT", body: JSON.stringify(patch) },
-  );
+  return apiFetch<{ query: SavedQueryRecord }>(`/api/v1/saved-queries/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(patch),
+  });
 }
 
 export function deleteSavedQuery(id: string) {
   return apiFetch<{ deleted: boolean }>(`/api/v1/saved-queries/${id}`, {
     method: "DELETE",
+  });
+}
+
+// --- Routes & area codes (processor /api/v1/routes) ---
+
+export interface RouteRule {
+  id: string;
+  name: string;
+  pattern: string;
+  priority: number;
+  exclude: boolean;
+  enabled: boolean;
+  createdAt?: string;
+}
+
+export type RouteRuleInput = Omit<RouteRule, "id" | "createdAt">;
+
+export interface RouteDevice {
+  device: string;
+  default_route: string;
+  rule_route: string | null;
+  excluded: boolean;
+  counted: boolean;
+  calls: number;
+}
+
+export type CauseClassName = "normal" | "user" | "capacity" | "network";
+
+export interface CauseClass {
+  cause: number;
+  class: CauseClassName;
+  description: string | null;
+}
+
+export interface RouteStatsRow {
+  npa: string;
+  route: string;
+  attempts: number;
+  answered: number;
+  answer_rate: string | null;
+  caller_hangups: number;
+  user_failures: number;
+  capacity_failures: number;
+  network_failures: number;
+  network_failure_rate: string | null;
+  talk_minutes: number;
+}
+
+export interface RouteAnomaly {
+  npa: string;
+  route: string;
+  attempts: string;
+  network_failures: string;
+  capacity_failures: string;
+  failure_rate: string | null;
+  baseline_rate: string | null;
+  baseline_stddev: string | null;
+  baseline_samples: string;
+  score: string | null;
+  top_causes: string | null;
+  other_route: string | null;
+  other_route_rate: string | null;
+  anomalous: boolean;
+}
+
+export interface RouteStatsStatus {
+  rebuilt_at: string | null;
+  refreshed_at: string | null;
+  rebuild_requested: boolean;
+  oldest_bucket: string | null;
+  newest_bucket: string | null;
+  rows: number;
+}
+
+export function getRouteRules() {
+  return apiFetch<{ rules: RouteRule[] }>("/api/v1/routes/rules");
+}
+
+export function createRouteRule(rule: RouteRuleInput) {
+  return apiFetch<{ rule: RouteRule }>("/api/v1/routes/rules", {
+    method: "POST",
+    body: JSON.stringify(rule),
+  });
+}
+
+export function updateRouteRule(id: string, rule: RouteRuleInput) {
+  return apiFetch<{ rule: RouteRule }>(`/api/v1/routes/rules/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(rule),
+  });
+}
+
+export function deleteRouteRule(id: string) {
+  return apiFetch<null>(`/api/v1/routes/rules/${id}`, { method: "DELETE" });
+}
+
+export function getRouteDevices(last = "1d") {
+  return apiFetch<{ devices: RouteDevice[] }>(
+    `/api/v1/routes/devices?last=${encodeURIComponent(last)}`,
+  );
+}
+
+export function getCauseClasses() {
+  return apiFetch<{ classes: CauseClass[]; default: CauseClassName }>(
+    "/api/v1/routes/cause-classes",
+  );
+}
+
+export function setCauseClass(cause: number, cls: CauseClassName) {
+  return apiFetch<{ cause: number; class: CauseClassName }>(
+    `/api/v1/routes/cause-classes/${cause}`,
+    { method: "PUT", body: JSON.stringify({ class: cls }) },
+  );
+}
+
+export function deleteCauseClass(cause: number) {
+  return apiFetch<null>(`/api/v1/routes/cause-classes/${cause}`, {
+    method: "DELETE",
+  });
+}
+
+export function getRouteStats(params: Record<string, string>) {
+  const qs = new URLSearchParams(params).toString();
+  return apiFetch<{ count: number; results: RouteStatsRow[] }>(
+    `/api/v1/routes/stats?${qs}`,
+  );
+}
+
+export function getRouteAnomalies(params: Record<string, string>) {
+  const qs = new URLSearchParams(params).toString();
+  return apiFetch<{ count: number; results: RouteAnomaly[] }>(
+    `/api/v1/routes/anomalies?${qs}`,
+  );
+}
+
+export function getRouteStatsStatus() {
+  return apiFetch<RouteStatsStatus>("/api/v1/routes/status");
+}
+
+export function requestRouteRebuild() {
+  return apiFetch<{ status: string }>("/api/v1/routes/rebuild", {
+    method: "POST",
   });
 }

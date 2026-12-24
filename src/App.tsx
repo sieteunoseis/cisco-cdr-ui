@@ -6,6 +6,7 @@ import { SqlPage } from "@/pages/SqlPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { SeatMapPage } from "@/pages/SeatMapPage";
 import { AlertsPage } from "@/pages/AlertsPage";
+import { RoutesPage } from "@/pages/RoutesPage";
 
 function App() {
   return (
@@ -16,6 +17,7 @@ function App() {
         <Route path="/sql" element={<SqlPage />} />
         <Route path="/seat-map" element={<SeatMapPage />} />
         <Route path="/alerts" element={<AlertsPage />} />
+        <Route path="/routes" element={<RoutesPage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Routes>
     </Layout>
