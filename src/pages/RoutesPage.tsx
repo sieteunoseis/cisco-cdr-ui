@@ -263,6 +263,7 @@ function AnomaliesTab() {
             "Route",
             "Attempts",
             "Network fail",
+            "Numbers / callers",
             "Capacity fail",
             "Fail rate",
             "Baseline",
@@ -281,6 +282,9 @@ function AnomaliesTab() {
               <td className={TD}>{r.route}</td>
               <td className={TD}>{r.attempts}</td>
               <td className={TD}>{r.network_failures}</td>
+              <td className={TD}>
+                {r.failing_numbers} / {r.failing_callers}
+              </td>
               <td className={TD}>{r.capacity_failures}</td>
               <td className={TD}>
                 <span

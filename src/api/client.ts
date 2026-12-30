@@ -623,6 +623,8 @@ export interface RouteAnomaly {
   other_route: string | null;
   other_route_rate: string | null;
   anomalous: boolean;
+  failing_numbers: string;
+  failing_callers: string;
 }
 
 export interface RouteStatsStatus {

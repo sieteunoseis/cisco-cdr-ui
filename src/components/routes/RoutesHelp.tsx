@@ -143,6 +143,11 @@ export function RoutesHelp() {
             <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
               <li>At least 10 attempts in the window</li>
               <li>At least 5 network failures</li>
+              <li>
+                Failures to at least 3 different numbers from at least 3
+                different callers, so one person redialing a bad number is
+                ignored
+              </li>
               <li>Fail rate at least 10 points above baseline</li>
               <li>Fail rate above baseline by more than the sigma setting</li>
             </ul>
