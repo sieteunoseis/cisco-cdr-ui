@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { RoutesHelp } from "@/components/routes/RoutesHelp";
 import { formatRelativeTime } from "@/lib/format";
 import {
   getRouteStatsStatus,
@@ -153,8 +154,8 @@ function StatusCard() {
             Rebuild rollup
           </Button>
           <span className="text-xs text-muted-foreground">
-            Needed after changing route rules or cause classes; older buckets
-            keep their old routing until rebuilt.
+            Runs automatically after route rules or cause classes change; use
+            this to force one.
           </span>
         </div>
         {notice && <p className="text-xs text-muted-foreground">{notice}</p>}
@@ -451,19 +452,20 @@ const EMPTY_RULE: RouteRuleInput = {
 };
 
 function RulesTab() {
-  const [rules, setRules] = useState<RouteRule[]>([]);
-  const [devices, setDevices] = useState<RouteDevice[]>([]);
+  const [rules, setRules] = useState<RouteRule[] | null>(null);
+  const [devices, setDevices] = useState<RouteDevice[] | null>(null);
   const [form, setForm] = useState<RouteRuleInput>(EMPTY_RULE);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    Promise.all([getRouteRules(), getRouteDevices("1d")])
-      .then(([r, d]) => {
-        setRules(r.rules);
-        setDevices(d.devices);
-        setError(null);
-      })
+    // Separate requests: the device list scans a day of CDRs and is much
+    // slower than the rules, so it must not hold them back.
+    getRouteRules()
+      .then((r) => setRules(r.rules))
+      .catch((err) => setError(errMsg(err)));
+    getRouteDevices("1d")
+      .then((d) => setDevices(d.devices))
       .catch((err) => setError(errMsg(err)));
   }, []);
 
@@ -476,6 +478,7 @@ function RulesTab() {
     op.then(() => {
       setForm(EMPTY_RULE);
       setEditingId(null);
+      setError(null);
       load();
     }).catch((err) => setError(errMsg(err)));
   };
@@ -493,7 +496,10 @@ function RulesTab() {
 
   const remove = (id: string) => {
     deleteRouteRule(id)
-      .then(load)
+      .then(() => {
+        setError(null);
+        load();
+      })
       .catch((err) => setError(errMsg(err)));
   };
 
@@ -523,7 +529,7 @@ function RulesTab() {
               className="w-44"
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              placeholder="e.g. Ziply SIP"
+              placeholder="e.g. Carrier SIP"
             />
           </div>
           <div>
@@ -536,7 +542,7 @@ function RulesTab() {
               onChange={(e) =>
                 setForm((f) => ({ ...f, pattern: e.target.value }))
               }
-              placeholder="e.g. ^SBC-ZIPLY"
+              placeholder="e.g. ^SBC-CARRIER"
             />
           </div>
           <div>
@@ -589,7 +595,7 @@ function RulesTab() {
       </Card>
 
       <Table head={["Priority", "Route", "Pattern", "Exclude", "Enabled", ""]}>
-        {rules.map((r) => (
+        {rules?.map((r) => (
           <tr key={r.id} className="border-t border-border hover:bg-accent/50">
             <td className={TD}>{r.priority}</td>
             <td className={TD}>{r.name}</td>
@@ -611,10 +617,10 @@ function RulesTab() {
             </td>
           </tr>
         ))}
-        {rules.length === 0 && (
+        {!rules?.length && (
           <tr>
             <td className={`${TD} text-muted-foreground`} colSpan={6}>
-              No rules yet.
+              {rules ? "No rules yet." : error ? "Not loaded." : "Loading…"}
             </td>
           </tr>
         )}
@@ -625,7 +631,7 @@ function RulesTab() {
           Off-net destination devices (last 24 hours)
         </h3>
         <Table head={["Device", "Calls", "Route", "Counted", ""]}>
-          {devices.map((d) => (
+          {devices?.map((d) => (
             <tr
               key={d.device}
               className="border-t border-border hover:bg-accent/50"
@@ -653,6 +659,17 @@ function RulesTab() {
               </td>
             </tr>
           ))}
+          {!devices?.length && (
+            <tr>
+              <td className={`${TD} text-muted-foreground`} colSpan={5}>
+                {devices
+                  ? "No off-net calls in the last 24 hours."
+                  : error
+                    ? "Not loaded."
+                    : "Loading…"}
+              </td>
+            </tr>
+          )}
         </Table>
       </div>
     </div>
@@ -778,12 +795,15 @@ function CauseClassesTab() {
 export function RoutesPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold">Routes & area codes</h1>
-        <p className="text-sm text-muted-foreground">
-          Off-net call outcomes by area code and route, rolled up every 5
-          minutes from CDRs.
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold">Routes & area codes</h1>
+          <p className="text-sm text-muted-foreground">
+            Off-net call outcomes by area code and route, rolled up every 5
+            minutes from CDRs.
+          </p>
+        </div>
+        <RoutesHelp />
       </div>
       <StatusCard />
       <Tabs defaultValue="anomalies">
