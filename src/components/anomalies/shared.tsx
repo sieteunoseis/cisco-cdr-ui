@@ -54,15 +54,17 @@ export function LevelBadge({ level }: { level: "alert" | "warning" | null }) {
 
 export function CallsLink({
   search,
+  label = "Calls",
 }: {
   search: Record<string, string | null | undefined>;
+  label?: string;
 }) {
   return (
     <Link
       className="text-primary underline-offset-4 hover:underline text-xs"
       to={callsLink(search)}
     >
-      Calls
+      {label}
     </Link>
   );
 }

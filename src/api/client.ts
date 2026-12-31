@@ -336,6 +336,7 @@ export interface AttentionItem {
   title: string;
   detail: string;
   search?: Record<string, string>;
+  links?: { label: string; search: Record<string, string> }[];
   tab?: string;
   since?: string | null;
   rule_id?: string;

@@ -93,7 +93,7 @@ export function AnomaliesHelp() {
                 ["Warning", "Worth a look, but may turn out to be nothing."],
                 [
                   "Links",
-                  "Calls opens the calls behind a line, Show lists the numbers behind an alert rule, and Details opens the tab with the full list.",
+                  "Calls opens the calls behind a line, Last calls opens the 2 hours before a trunk stopped, Show lists the numbers behind an alert rule, and Details opens the tab with the full list.",
                 ],
               ]}
             />

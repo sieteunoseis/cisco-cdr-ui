@@ -64,7 +64,9 @@ export function AdvancedSearch({
       (searchParams.get("calling") ||
         searchParams.get("called") ||
         searchParams.get("device") ||
-        searchParams.get("start"))
+        searchParams.get("cause") ||
+        searchParams.get("start") ||
+        searchParams.get("end"))
     ) {
       const params: AdvancedSearchParams = {};
       if (calling.trim()) params.calling = calling.trim();

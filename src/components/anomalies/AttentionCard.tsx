@@ -22,6 +22,14 @@ function Item({ item }: { item: AttentionItem }) {
             {item.since &&
               ` Last call: ${new Date(item.since).toLocaleString()}.`}
           </p>
+          {item.links && item.links.length > 1 && (
+            <p className="flex flex-wrap gap-x-3 break-all">
+              <span className="text-xs text-muted-foreground">Last calls:</span>
+              {item.links.map((link) => (
+                <CallsLink key={link.label} {...link} />
+              ))}
+            </p>
+          )}
         </div>
         {item.rule_id && (
           <Button variant="ghost" size="sm" onClick={() => setOpen(!open)}>
@@ -35,6 +43,11 @@ function Item({ item }: { item: AttentionItem }) {
           >
             Details
           </Link>
+        )}
+        {item.links?.length === 1 && (
+          <span className="whitespace-nowrap">
+            <CallsLink {...item.links[0]} />
+          </span>
         )}
         {item.search && !item.tab && <CallsLink search={item.search} />}
       </div>
