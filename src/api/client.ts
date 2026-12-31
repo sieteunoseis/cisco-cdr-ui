@@ -339,9 +339,18 @@ export interface AttentionItem {
   links?: { label: string; search: Record<string, string> }[];
   tab?: string;
   since?: string | null;
+  // stopped trunks that can be taken off the list
+  dismiss?: string[];
   rule_id?: string;
   rule_type?: AlertRuleType;
   metric?: AlertQualityMetric | null;
+}
+
+export function dismissStoppedTrunks(devices: string[]) {
+  return apiFetch<{ dismissed: number }>(
+    "/api/v1/routes/stopped-trunks/dismiss",
+    { method: "POST", body: JSON.stringify({ devices }) },
+  );
 }
 
 // `errors` names the checks that could not run.

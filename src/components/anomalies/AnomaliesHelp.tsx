@@ -91,7 +91,7 @@ export function AnomaliesHelp() {
                 ],
                 [
                   "Window",
-                  "At the top of the page: how far back the list and the tabs look. This browser remembers your choice. Alert rules keep their own windows, and the check for stopped trunks always looks at the last 2 hours.",
+                  "At the top of the page: how far back the list and the tabs look. This browser remembers your choice. Alert rules keep their own windows. Stopped trunks and callers who never connect stay listed until a call gets through.",
                 ],
                 ["Alert", "Clear enough to act on now."],
                 ["Warning", "Worth a look, but may turn out to be nothing."],
@@ -162,7 +162,7 @@ export function AnomaliesHelp() {
               items={[
                 [
                   "Trunk stopped",
-                  "Alert. A gateway port or trunk with no calls in the last 2 hours that had 100 or more at this time both yesterday and a week ago. Skipped on much quieter days, such as holidays.",
+                  "Alert. A gateway port or trunk with no calls in the last 2 hours that had 100 or more at this time both yesterday and a week ago. Skipped on much quieter days, such as holidays. It stays listed until the trunk carries a call. Dismiss takes it off for everyone, for a trunk you have retired.",
                 ],
                 [
                   "No trunk reached",
@@ -182,7 +182,7 @@ export function AnomaliesHelp() {
                 ],
                 [
                   "Never connects",
-                  "Alert. No inbound call got through on a trunk: 3 or more calls when other trunks connect at least 80% of the same kind of caller, or 10 or more with nothing to compare.",
+                  "Alert. No inbound call got through on a trunk: 3 or more calls when other trunks connect at least 80% of the same kind of caller, or 10 or more with nothing to compare. The list always looks back 7 days for this, so it stays until a call gets through.",
                 ],
                 [
                   "Low connect rate",

@@ -2,14 +2,38 @@ import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { getAttention, type AttentionItem } from "@/api/client";
+import {
+  dismissStoppedTrunks,
+  getAttention,
+  type AttentionItem,
+} from "@/api/client";
 import { useFetch } from "@/hooks/useFetch";
 import { AlertBreakdown } from "./AlertBreakdown";
 import { CallsLink, LevelBadge, RefreshButton } from "./shared";
-import { windowLabel } from "./util";
+import { errMsg, windowLabel } from "./util";
 
-function Item({ item }: { item: AttentionItem }) {
+function Item({
+  item,
+  onDismissed,
+}: {
+  item: AttentionItem;
+  onDismissed: () => void;
+}) {
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const dismiss = (devices: string[]) => {
+    if (
+      !confirm(
+        `Take this off the list for everyone until a call is carried again?\n\n${devices.join("\n")}`,
+      )
+    )
+      return;
+    dismissStoppedTrunks(devices).then(onDismissed, (err) =>
+      setError(errMsg(err)),
+    );
+  };
+
   return (
     <li className="py-2 first:pt-0 last:pb-0">
       <div className="flex items-center gap-3">
@@ -50,8 +74,18 @@ function Item({ item }: { item: AttentionItem }) {
             <CallsLink {...item.links[0]} />
           </span>
         )}
+        {item.dismiss && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => dismiss(item.dismiss!)}
+          >
+            Dismiss
+          </Button>
+        )}
         {item.search && !item.tab && <CallsLink search={item.search} />}
       </div>
+      {error && <p className="text-destructive">{error}</p>}
       {open && item.rule_id && item.rule_type && (
         <AlertBreakdown
           id={item.rule_id}
@@ -96,7 +130,11 @@ export function AttentionCard({ window }: { window: string }) {
         {items && items.length > 0 && (
           <ul className="divide-y divide-border">
             {items.map((item) => (
-              <Item key={item.rule_id ?? item.title} item={item} />
+              <Item
+                key={item.rule_id ?? item.title}
+                item={item}
+                onDismissed={reload}
+              />
             ))}
           </ul>
         )}
