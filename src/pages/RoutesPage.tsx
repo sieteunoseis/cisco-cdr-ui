@@ -14,6 +14,8 @@ import {
   requestRouteRebuild,
   getRouteAnomalies,
   getCarrierAnomalies,
+  getAttention,
+  getInboundChecks,
   getRouteStats,
   getRouteRules,
   createRouteRule,
@@ -26,6 +28,8 @@ import {
   type RouteStatsStatus,
   type RouteAnomaly,
   type CarrierAnomaly,
+  type AttentionItem,
+  type InboundChecks,
   type RouteStatsRow,
   type RouteRule,
   type RouteRuleInput,
@@ -163,6 +167,233 @@ function StatusCard() {
         {notice && <p className="text-xs text-muted-foreground">{notice}</p>}
       </CardContent>
     </Card>
+  );
+}
+
+// ------------------------------------------------------- needs attention
+
+function LevelBadge({ level }: { level: "alert" | "warning" | null }) {
+  if (level === "alert") return <Badge variant="destructive">Alert</Badge>;
+  if (level === "warning") return <Badge variant="secondary">Warning</Badge>;
+  return <>—</>;
+}
+
+function callsLink(search: Record<string, string | null | undefined>): string {
+  const qs = new URLSearchParams();
+  for (const [key, value] of Object.entries(search))
+    if (value) qs.set(key, value);
+  return `/?${qs.toString()}`;
+}
+
+function AttentionCard() {
+  const [items, setItems] = useState<AttentionItem[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getAttention()
+      .then((r) => setItems(r.results))
+      .catch((err) => setError(errMsg(err)));
+  }, []);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">
+          Needs attention{" "}
+          <span className="font-normal text-muted-foreground">
+            (last 24 hours)
+          </span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="text-sm">
+        {error && <p className="text-destructive">{error}</p>}
+        {!error && !items && <p className="text-muted-foreground">Checking…</p>}
+        {items?.length === 0 && (
+          <p className="text-muted-foreground">
+            Nothing flagged, inbound or outbound.
+          </p>
+        )}
+        {items && items.length > 0 && (
+          <ul className="divide-y divide-border">
+            {items.map((item) => (
+              <li
+                key={item.title}
+                className="flex items-center gap-3 py-2 first:pt-0 last:pb-0"
+              >
+                <span className="w-16 shrink-0">
+                  <LevelBadge level={item.level} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{item.title}</p>
+                  <p className="text-muted-foreground">{item.detail}</p>
+                </div>
+                <Link
+                  className="text-primary underline-offset-4 hover:underline text-xs"
+                  to={callsLink(item.search)}
+                >
+                  Calls
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// --------------------------------------------------------------- inbound
+
+const INBOUND_WINDOWS: [string, string, string][] = [
+  // minutes, label, time range for the call search
+  ["60", "1 hour", "1h"],
+  ["240", "4 hours", "4h"],
+  ["1440", "24 hours", "24h"],
+  ["4320", "3 days", "3d"],
+  ["10080", "7 days", "7d"],
+];
+
+function InboundTab() {
+  const [window, setWindow] = useState("1440");
+  const [data, setData] = useState<InboundChecks | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    setLoading(true);
+    getInboundChecks(window)
+      .then((r) => {
+        setData(r);
+        setError(null);
+      })
+      .catch((err) => setError(errMsg(err)))
+      .finally(() => setLoading(false));
+  }, [window]);
+
+  useEffect(() => {
+    // same pattern as AnomaliesTab
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load();
+  }, [load]);
+
+  const t = INBOUND_WINDOWS.find(([minutes]) => minutes === window)?.[2];
+
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
+        Calls coming in on each trunk, compared with the other trunks for the
+        same kind of caller. Rapid retries of one call count once.
+      </p>
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <label className="text-xs text-muted-foreground mb-1 block">
+            Window
+          </label>
+          <Select value={window} onChange={(e) => setWindow(e.target.value)}>
+            {INBOUND_WINDOWS.map(([minutes, label]) => (
+              <option key={minutes} value={minutes}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+          {loading ? "Loading…" : "Refresh"}
+        </Button>
+      </div>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      {data && data.trunks.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          No inbound calls in this window.
+        </p>
+      )}
+      {data && data.trunks.length > 0 && (
+        <Table
+          head={[
+            "Level",
+            "Route",
+            "Caller ID",
+            "Calls",
+            "Connected",
+            "Connect rate",
+            "Other trunks",
+            "Caller hangup",
+            "Top causes",
+            "",
+          ]}
+        >
+          {data.trunks.map((r) => (
+            <tr
+              key={`${r.route}-${r.blocked}`}
+              className="border-t border-border hover:bg-accent/50"
+            >
+              <td className={TD}>
+                <LevelBadge level={r.level} />
+              </td>
+              <td className={TD}>{r.route}</td>
+              <td className={TD}>{r.blocked ? "Blocked" : "Shown"}</td>
+              <td className={TD}>{r.calls.toLocaleString()}</td>
+              <td className={TD}>{r.connected.toLocaleString()}</td>
+              <td className={TD}>{pct(r.connect_rate)}</td>
+              <td className={TD}>{pct(r.other_rate)}</td>
+              <td className={TD}>{r.hangups.toLocaleString()}</td>
+              <td className={`${TD} text-xs`}>{r.top_causes || "—"}</td>
+              <td className={TD}>
+                <Link
+                  className="text-primary underline-offset-4 hover:underline text-xs"
+                  to={callsLink({
+                    calling: r.caller_label,
+                    device: r.device_term,
+                    t,
+                  })}
+                >
+                  Calls
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </Table>
+      )}
+      <h3 className="pt-2 text-sm font-medium">
+        Numbers rejected as not in service
+      </h3>
+      <p className="text-sm text-muted-foreground">
+        Calls that reached us for a number that never connected in this window.
+        The number may not be set up.
+      </p>
+      {data && data.rejected_numbers.length === 0 && (
+        <p className="text-sm text-muted-foreground">None in this window.</p>
+      )}
+      {data && data.rejected_numbers.length > 0 && (
+        <Table
+          head={["Level", "Number", "Route", "Calls", "Callers", "Last call", ""]}
+        >
+          {data.rejected_numbers.map((r) => (
+            <tr
+              key={`${r.route}-${r.number}`}
+              className="border-t border-border hover:bg-accent/50"
+            >
+              <td className={TD}>
+                <LevelBadge level={r.level} />
+              </td>
+              <td className={`${TD} font-mono`}>{r.number}</td>
+              <td className={TD}>{r.route}</td>
+              <td className={TD}>{r.calls}</td>
+              <td className={TD}>{r.callers}</td>
+              <td className={TD}>{new Date(r.last_seen).toLocaleString()}</td>
+              <td className={TD}>
+                <Link
+                  className="text-primary underline-offset-4 hover:underline text-xs"
+                  to={callsLink({ called: r.number, t })}
+                >
+                  Calls
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </Table>
+      )}
+    </div>
   );
 }
 
@@ -943,17 +1174,19 @@ export function RoutesPage() {
         <div>
           <h1 className="text-xl font-semibold">Routes & area codes</h1>
           <p className="text-sm text-muted-foreground">
-            Off-net call outcomes by area code and route, rolled up every 5
-            minutes from CDRs.
+            Outside calls by area code and route, and how inbound calls are
+            getting through on each trunk.
           </p>
         </div>
         <RoutesHelp />
       </div>
+      <AttentionCard />
       <StatusCard />
       <Tabs defaultValue="anomalies">
         <TabsList>
           <TabsTrigger value="anomalies">Anomalies</TabsTrigger>
           <TabsTrigger value="carriers">Carriers</TabsTrigger>
+          <TabsTrigger value="inbound">Inbound</TabsTrigger>
           <TabsTrigger value="area-codes">Area codes</TabsTrigger>
           <TabsTrigger value="rules">Route rules</TabsTrigger>
           <TabsTrigger value="causes">Cause classes</TabsTrigger>
@@ -963,6 +1196,9 @@ export function RoutesPage() {
         </TabsContent>
         <TabsContent value="carriers">
           <CarriersTab />
+        </TabsContent>
+        <TabsContent value="inbound">
+          <InboundTab />
         </TabsContent>
         <TabsContent value="area-codes">
           <AreaCodesTab />

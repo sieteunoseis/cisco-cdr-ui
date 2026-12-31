@@ -55,6 +55,14 @@ export function RoutesHelp() {
           </DialogDescription>
         </DialogHeader>
         <div className="min-h-0 space-y-5 overflow-y-auto pr-2">
+          <Section title="Where to start">
+            <p className="text-muted-foreground">
+              <strong>Needs attention</strong> lists everything flagged in the
+              last 24 hours, inbound and outbound. Click <strong>Calls</strong>{" "}
+              on a line to open the calls behind it.
+            </p>
+          </Section>
+
           <Section title="Checking an anomaly">
             <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
               <li>
@@ -196,6 +204,34 @@ export function RoutesHelp() {
               A high <strong>Caller hangup</strong> count with few network
               failures can mean callers are hearing silence or a recording.
               Calls to prefixes with no known carrier are left out.
+            </p>
+          </Section>
+
+          <Section title="Inbound tab: what gets flagged">
+            <Terms
+              items={[
+                [
+                  "Never connects",
+                  "Alert. No call got through: 3 or more calls when other trunks connect at least 80% of the same kind of caller, or 10 or more with nothing to compare.",
+                ],
+                [
+                  "Low connect rate",
+                  "Warning. At least 20 calls, and 15 points or more below the other trunks.",
+                ],
+                [
+                  "Rejected number",
+                  "Warning. One number rejected as not in service 5 or more times, from 3 or more callers.",
+                ],
+                [
+                  "Rejected range",
+                  "Warning. 3 or more different numbers rejected on a trunk, making up at least 1% of its calls. Often a block of numbers that was never set up.",
+                ],
+              ]}
+            />
+            <p className="text-muted-foreground">
+              Callers with blocked caller ID are checked separately. These
+              checks compare trunks with each other, not with the past, so they
+              find problems that have been there since a trunk went live.
             </p>
           </Section>
 

@@ -330,6 +330,55 @@ export function resetLabels() {
 }
 
 // Alert rules
+export interface AttentionItem {
+  level: "alert" | "warning";
+  direction: "inbound" | "outbound";
+  title: string;
+  detail: string;
+  search: Record<string, string>;
+}
+
+export function getAttention() {
+  return apiFetch<{ count: number; results: AttentionItem[] }>(
+    "/api/v1/routes/attention",
+  );
+}
+
+export interface InboundTrunk {
+  route: string;
+  blocked: boolean;
+  calls: number;
+  hangups: number;
+  connected: number;
+  connect_rate: number | null;
+  other_rate: number | null;
+  caller_label: string | null;
+  device_term: string | null;
+  top_causes: string | null;
+  level: "alert" | "warning" | null;
+}
+
+export interface RejectedNumber {
+  route: string;
+  number: string;
+  calls: number;
+  callers: number;
+  last_seen: string;
+  level: "warning" | null;
+}
+
+export interface InboundChecks {
+  window: number;
+  trunks: InboundTrunk[];
+  rejected_numbers: RejectedNumber[];
+}
+
+export function getInboundChecks(window: string) {
+  return apiFetch<InboundChecks>(
+    `/api/v1/routes/inbound?${new URLSearchParams({ window })}`,
+  );
+}
+
 export type AlertRuleType =
   | "volume_spike"
   | "failure_rate"
