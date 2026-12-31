@@ -332,15 +332,91 @@ export function resetLabels() {
 // Alert rules
 export interface AttentionItem {
   level: "alert" | "warning";
-  direction: "inbound" | "outbound";
+  direction: "inbound" | "outbound" | null;
   title: string;
   detail: string;
-  search: Record<string, string>;
+  search?: Record<string, string>;
+  tab?: string;
+  since?: string | null;
+  rule_id?: string;
+  rule_type?: AlertRuleType;
+  metric?: AlertQualityMetric | null;
 }
 
+// `errors` names the checks that could not run.
 export function getAttention() {
-  return apiFetch<{ count: number; results: AttentionItem[] }>(
-    "/api/v1/routes/attention",
+  return apiFetch<{
+    count: number;
+    results: AttentionItem[];
+    errors: string[];
+  }>("/api/v1/routes/attention");
+}
+
+export interface RouteLevel {
+  route: string;
+  level: "alert" | "warning" | null;
+  attempts: number;
+  network_failures: number;
+  capacity_failures: number;
+  failing_numbers: number;
+  failing_callers: number;
+  failure_rate: number;
+  baseline_rate: number | null;
+  baseline_attempts: number;
+  top_causes: string | null;
+}
+
+export function getRouteLevels(params: Record<string, string>) {
+  const qs = new URLSearchParams(params).toString();
+  return apiFetch<{ count: number; results: RouteLevel[] }>(
+    `/api/v1/routes/route-anomalies?${qs}`,
+  );
+}
+
+export interface RepeatFailures {
+  window: number;
+  dead_numbers: {
+    number: string;
+    calls: number;
+    callers: number;
+    top_caller: string | null;
+    routes: string;
+    last_seen: string;
+  }[];
+  undialed_lines: {
+    device: string;
+    line: string | null;
+    calls: number;
+    last_seen: string;
+  }[];
+}
+
+export function getRepeatFailures(window: string) {
+  return apiFetch<RepeatFailures>(
+    `/api/v1/routes/repeat-failures?window=${window}`,
+  );
+}
+
+export interface CallerGroup {
+  name: string;
+  pattern: string;
+}
+
+export function getCallerGroups() {
+  return apiFetch<{ groups: CallerGroup[] }>("/api/v1/routes/caller-groups");
+}
+
+export function saveCallerGroup(group: CallerGroup) {
+  return apiFetch<{ group: CallerGroup }>("/api/v1/routes/caller-groups", {
+    method: "POST",
+    body: JSON.stringify(group),
+  });
+}
+
+export function deleteCallerGroup(name: string) {
+  return apiFetch<void>(
+    `/api/v1/routes/caller-groups/${encodeURIComponent(name)}`,
+    { method: "DELETE" },
   );
 }
 
@@ -400,6 +476,7 @@ export interface AlertRule {
   labelId: string | null;
   direction: AlertDirection;
   metric: AlertQualityMetric | null;
+  minCalls: number;
   createdAt: string;
 }
 
@@ -424,6 +501,7 @@ export function createAlertRule(rule: {
   labelId?: string | null;
   direction?: AlertDirection;
   metric?: AlertQualityMetric;
+  minCalls?: number;
 }) {
   return apiFetch<{ rule: AlertRule }>("/api/v1/alerts/rules", {
     method: "POST",
@@ -442,6 +520,7 @@ export function updateAlertRule(
     labelId: string | null;
     direction: AlertDirection;
     metric: AlertQualityMetric;
+    minCalls: number;
   }>,
 ) {
   return apiFetch<{ rule: AlertRule }>(`/api/v1/alerts/rules/${id}`, {

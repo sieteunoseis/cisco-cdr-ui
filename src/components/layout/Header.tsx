@@ -6,8 +6,7 @@ const NAV_ITEMS = [
   { label: "Search", path: "/" },
   { label: "SQL", path: "/sql" },
   { label: "DN Map", path: "/seat-map" },
-  { label: "Alerts", path: "/alerts" },
-  { label: "Routes", path: "/routes" },
+  { label: "Anomalies", path: "/anomalies" },
   { label: "Settings", path: "/settings" },
 ];
 
