@@ -7,6 +7,8 @@ import { InboundTab } from "@/components/anomalies/InboundTab";
 import { OutboundTab } from "@/components/anomalies/OutboundTab";
 import { RepeatsTab } from "@/components/anomalies/RepeatsTab";
 import { SetupTab } from "@/components/anomalies/SetupTab";
+import { WindowField } from "@/components/anomalies/shared";
+import { useAnomalyWindow } from "@/hooks/useAnomalyWindow";
 
 const TABS = [
   { value: "outbound", label: "Outbound", Content: OutboundTab },
@@ -18,6 +20,7 @@ const TABS = [
 
 export function AnomaliesPage() {
   const [params, setParams] = useSearchParams();
+  const [window, setWindow] = useAnomalyWindow();
   const wanted = params.get("tab");
   const tab = TABS.some((t) => t.value === wanted) ? wanted : "outbound";
 
@@ -30,9 +33,12 @@ export function AnomaliesPage() {
             What looks wrong with calls right now, and the detail behind it.
           </p>
         </div>
-        <AnomaliesHelp />
+        <div className="flex shrink-0 items-end gap-2">
+          <WindowField value={window} onChange={setWindow} />
+          <AnomaliesHelp />
+        </div>
       </div>
-      <AttentionCard />
+      <AttentionCard window={window} />
       <Tabs
         value={tab}
         onValueChange={(value) =>
@@ -50,7 +56,7 @@ export function AnomaliesPage() {
         </div>
         {TABS.map(({ value, Content }) => (
           <TabsContent key={value} value={value}>
-            <Content />
+            <Content window={window} />
           </TabsContent>
         ))}
       </Tabs>

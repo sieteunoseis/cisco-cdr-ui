@@ -345,12 +345,12 @@ export interface AttentionItem {
 }
 
 // `errors` names the checks that could not run.
-export function getAttention() {
+export function getAttention(window: string) {
   return apiFetch<{
     count: number;
     results: AttentionItem[];
     errors: string[];
-  }>("/api/v1/routes/attention");
+  }>(`/api/v1/routes/attention?window=${window}`);
 }
 
 export interface RouteLevel {

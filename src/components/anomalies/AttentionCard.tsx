@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getAttention, type AttentionItem } from "@/api/client";
+import { useFetch } from "@/hooks/useFetch";
 import { AlertBreakdown } from "./AlertBreakdown";
 import { CallsLink, LevelBadge, RefreshButton } from "./shared";
-import { errMsg } from "./util";
+import { windowLabel } from "./util";
 
 function Item({ item }: { item: AttentionItem }) {
   const [open, setOpen] = useState(false);
@@ -62,28 +63,12 @@ function Item({ item }: { item: AttentionItem }) {
   );
 }
 
-export function AttentionCard() {
-  const [items, setItems] = useState<AttentionItem[] | null>(null);
-  const [failed, setFailed] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(() => {
-    setLoading(true);
-    getAttention()
-      .then((r) => {
-        setItems(r.results);
-        setFailed(r.errors ?? []);
-        setError(null);
-      })
-      .catch((err) => setError(errMsg(err)))
-      .finally(() => setLoading(false));
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, [load]);
+export function AttentionCard({ window }: { window: string }) {
+  const { data, loading, error, reload } = useFetch(
+    useCallback(() => getAttention(window), [window]),
+  );
+  const items = data?.results;
+  const failed = data?.errors ?? [];
 
   return (
     <Card>
@@ -91,10 +76,10 @@ export function AttentionCard() {
         <CardTitle className="text-base">
           Needs attention{" "}
           <span className="font-normal text-muted-foreground">
-            (last 24 hours)
+            (last {windowLabel(window)})
           </span>
         </CardTitle>
-        <RefreshButton loading={loading} onClick={load} />
+        <RefreshButton loading={loading} onClick={reload} />
       </CardHeader>
       <CardContent className="text-sm">
         {error && <p className="text-destructive">{error}</p>}

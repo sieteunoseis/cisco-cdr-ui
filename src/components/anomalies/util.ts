@@ -13,6 +13,10 @@ export function searchRange(window: string): string {
   return WINDOWS.find(([minutes]) => minutes === window)?.[2] ?? "24h";
 }
 
+export function windowLabel(window: string): string {
+  return WINDOWS.find(([minutes]) => minutes === window)?.[1] ?? "24 hours";
+}
+
 export function errMsg(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }

@@ -1,38 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
-import { getRepeatFailures, type RepeatFailures } from "@/api/client";
-import { CallsLink, RefreshButton, Table, WindowField } from "./shared";
-import { TD, errMsg, searchRange } from "./util";
+import { useCallback } from "react";
+import { getRepeatFailures } from "@/api/client";
+import { useFetch } from "@/hooks/useFetch";
+import { CallsLink, RefreshButton, Table } from "./shared";
+import { TD, searchRange } from "./util";
 
-export function RepeatsTab() {
-  const [window, setWindow] = useState("1440");
-  const [data, setData] = useState<RepeatFailures | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(() => {
-    setLoading(true);
-    getRepeatFailures(window)
-      .then((r) => {
-        setData(r);
-        setError(null);
-      })
-      .catch((err) => setError(errMsg(err)))
-      .finally(() => setLoading(false));
-  }, [window]);
-
-  useEffect(() => {
-    // the window changing is what re-runs the fetch
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, [load]);
-
+export function RepeatsTab({ window }: { window: string }) {
+  const { data, loading, error, reload } = useFetch(
+    useCallback(() => getRepeatFailures(window), [window]),
+  );
   const t = searchRange(window);
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">
-        <WindowField value={window} onChange={setWindow} />
-        <RefreshButton loading={loading} onClick={load} />
+        <RefreshButton loading={loading} onClick={reload} />
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
 
@@ -46,7 +27,15 @@ export function RepeatsTab() {
       )}
       {data && data.dead_numbers.length > 0 && (
         <Table
-          head={["Number", "Calls", "Callers", "Mostly from", "Route", "Last call", ""]}
+          head={[
+            "Number",
+            "Calls",
+            "Callers",
+            "Mostly from",
+            "Route",
+            "Last call",
+            "",
+          ]}
         >
           {data.dead_numbers.map((r) => (
             <tr
@@ -71,8 +60,8 @@ export function RepeatsTab() {
         Lines placing calls with nothing dialed
       </h3>
       <p className="text-sm text-muted-foreground">
-        Over and over, the call ends before any digits arrive. Check for a
-        phone off the hook, a stuck key or a wiring fault.
+        Over and over, the call ends before any digits arrive. Check for a phone
+        off the hook, a stuck key or a wiring fault.
       </p>
       {data?.undialed_lines.length === 0 && (
         <p className="text-sm text-muted-foreground">None in this window.</p>

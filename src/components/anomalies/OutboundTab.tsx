@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -7,6 +7,7 @@ import {
   getRouteAnomalies,
   getRouteLevels,
 } from "@/api/client";
+import { useFetch } from "@/hooks/useFetch";
 import {
   CallsLink,
   Field,
@@ -14,9 +15,8 @@ import {
   RefreshButton,
   Select,
   Table,
-  WindowField,
 } from "./shared";
-import { TD, errMsg, pct, searchRange } from "./util";
+import { TD, pct, searchRange } from "./util";
 
 type GroupBy = "area" | "carrier" | "route";
 
@@ -43,8 +43,7 @@ const HELP: Record<GroupBy, string> = {
   area: "Each area code on each route, compared with the same time of day on earlier days.",
   carrier:
     "Each area code split by the called number's carrier, compared with the previous 7 days. Ported numbers may show under their old carrier.",
-  route:
-    "Each route as a whole, compared with its previous 14 days.",
+  route: "Each route as a whole, compared with its previous 14 days.",
 };
 
 function fetchRows(
@@ -67,46 +66,22 @@ function fetchRows(
   );
 }
 
-export function OutboundTab() {
+export function OutboundTab({ window }: { window: string }) {
   const [groupBy, setGroupBy] = useState<GroupBy>("area");
-  const [window, setWindow] = useState("1440");
   const [showAll, setShowAll] = useState(false);
   const [more, setMore] = useState(false);
   const [baselineDays, setBaselineDays] = useState("14");
   const [sigma, setSigma] = useState("3");
-  // the grouping the rows were fetched for, so the columns always match them
-  const [data, setData] = useState<{ groupBy: GroupBy; rows: Row[] } | null>(
-    null,
+  const { data, loading, error, reload } = useFetch(
+    useCallback(
+      () => fetchRows(groupBy, window, showAll, baselineDays, sigma),
+      [groupBy, window, showAll, baselineDays, sigma],
+    ),
   );
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => {
-    let current = true;
-    setLoading(true);
-    fetchRows(groupBy, window, showAll, baselineDays, sigma)
-      .then((rows) => {
-        if (!current) return;
-        setData({ groupBy, rows });
-        setError(null);
-      })
-      .catch((err) => current && setError(errMsg(err)))
-      .finally(() => current && setLoading(false));
-    return () => {
-      current = false;
-    };
-  }, [groupBy, window, showAll, baselineDays, sigma]);
-
-  useEffect(() => {
-    // a filter changing is what re-runs the fetch; a slower, older answer is
-    // dropped by the cleanup
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    return load();
-  }, [load]);
-
-  const rows = data?.rows ?? [];
-  const byArea = data?.groupBy !== "route";
-  const byCarrier = data?.groupBy === "carrier";
+  const rows = data ?? [];
+  const byArea = groupBy !== "route";
+  const byCarrier = groupBy === "carrier";
   const t = searchRange(window);
 
   return (
@@ -123,12 +98,11 @@ export function OutboundTab() {
             <option value="route">Whole route</option>
           </Select>
         </Field>
-        <WindowField value={window} onChange={setWindow} />
         <label className="flex items-center gap-2 text-sm pb-2">
           <Switch checked={showAll} onCheckedChange={setShowAll} />
           Show all
         </label>
-        <RefreshButton loading={loading} onClick={load} />
+        <RefreshButton loading={loading} onClick={reload} />
         {groupBy === "area" && (
           <Button variant="ghost" size="sm" onClick={() => setMore(!more)}>
             {more ? "Fewer options" : "More options"}

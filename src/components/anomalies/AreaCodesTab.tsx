@@ -1,33 +1,20 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Input } from "@/components/ui/input";
-import { getRouteStats, type RouteStatsRow } from "@/api/client";
-import { CallsLink, RefreshButton, Select, Table } from "./shared";
-import { TD, errMsg } from "./util";
+import { getRouteStats } from "@/api/client";
+import { useFetch } from "@/hooks/useFetch";
+import { CallsLink, RefreshButton, Table } from "./shared";
+import { TD, searchRange } from "./util";
 
-export function AreaCodesTab() {
-  const [last, setLast] = useState("24h");
+export function AreaCodesTab({ window }: { window: string }) {
   const [npa, setNpa] = useState("");
-  const [rows, setRows] = useState<RouteStatsRow[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(() => {
-    setLoading(true);
-    getRouteStats({ last, limit: "500", ...(npa ? { npa } : {}) })
-      .then((r) => {
-        setRows(r.results);
-        setError(null);
-      })
-      .catch((err) => setError(errMsg(err)))
-      .finally(() => setLoading(false));
-  }, [last, npa]);
-
-  useEffect(() => {
-    // Filters changing is what re-runs the fetch; the sync setLoading(true)
-    // is intentional (same pattern as InboundTab).
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, [load]);
+  const last = searchRange(window);
+  const { data, loading, error, reload } = useFetch(
+    useCallback(
+      () => getRouteStats({ last, limit: "500", ...(npa ? { npa } : {}) }),
+      [last, npa],
+    ),
+  );
+  const rows = data?.results ?? [];
 
   return (
     <div className="space-y-3">
@@ -36,18 +23,6 @@ export function AreaCodesTab() {
         wrong.
       </p>
       <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <label className="text-xs text-muted-foreground mb-1 block">
-            Time range
-          </label>
-          <Select value={last} onChange={(e) => setLast(e.target.value)}>
-            <option value="1h">Last hour</option>
-            <option value="6h">Last 6 hours</option>
-            <option value="24h">Last 24 hours</option>
-            <option value="7d">Last 7 days</option>
-            <option value="30d">Last 30 days</option>
-          </Select>
-        </div>
         <div>
           <label className="text-xs text-muted-foreground mb-1 block">
             Area codes (comma separated)
@@ -63,7 +38,7 @@ export function AreaCodesTab() {
             }}
           />
         </div>
-        <RefreshButton loading={loading} onClick={load} />
+        <RefreshButton loading={loading} onClick={reload} />
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
       {rows.length > 0 && (

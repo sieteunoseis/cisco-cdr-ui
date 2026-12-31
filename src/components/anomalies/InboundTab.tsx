@@ -1,37 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
-import { getInboundChecks, type InboundChecks } from "@/api/client";
-import {
-  CallsLink,
-  LevelBadge,
-  RefreshButton,
-  Table,
-  WindowField,
-} from "./shared";
-import { TD, errMsg, pct, searchRange } from "./util";
+import { useCallback } from "react";
+import { getInboundChecks } from "@/api/client";
+import { useFetch } from "@/hooks/useFetch";
+import { CallsLink, LevelBadge, RefreshButton, Table } from "./shared";
+import { TD, pct, searchRange } from "./util";
 
-export function InboundTab() {
-  const [window, setWindow] = useState("1440");
-  const [data, setData] = useState<InboundChecks | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(() => {
-    setLoading(true);
-    getInboundChecks(window)
-      .then((r) => {
-        setData(r);
-        setError(null);
-      })
-      .catch((err) => setError(errMsg(err)))
-      .finally(() => setLoading(false));
-  }, [window]);
-
-  useEffect(() => {
-    // the window changing is what re-runs the fetch
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, [load]);
-
+export function InboundTab({ window }: { window: string }) {
+  const { data, loading, error, reload } = useFetch(
+    useCallback(() => getInboundChecks(window), [window]),
+  );
   const t = searchRange(window);
 
   return (
@@ -41,8 +17,7 @@ export function InboundTab() {
         same kind of caller. Rapid retries of one call count once.
       </p>
       <div className="flex flex-wrap items-end gap-3">
-        <WindowField value={window} onChange={setWindow} />
-        <RefreshButton loading={loading} onClick={load} />
+        <RefreshButton loading={loading} onClick={reload} />
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
       {data && data.trunks.length === 0 && (
@@ -82,7 +57,9 @@ export function InboundTab() {
               <td className={TD}>{r.hangups.toLocaleString()}</td>
               <td className={`${TD} text-xs`}>{r.top_causes || "—"}</td>
               <td className={TD}>
-                <CallsLink search={{ calling: r.caller_label, device: r.device_term, t, }} />
+                <CallsLink
+                  search={{ calling: r.caller_label, device: r.device_term, t }}
+                />
               </td>
             </tr>
           ))}
@@ -100,7 +77,15 @@ export function InboundTab() {
       )}
       {data && data.rejected_numbers.length > 0 && (
         <Table
-          head={["Level", "Number", "Route", "Calls", "Callers", "Last call", ""]}
+          head={[
+            "Level",
+            "Number",
+            "Route",
+            "Calls",
+            "Callers",
+            "Last call",
+            "",
+          ]}
         >
           {data.rejected_numbers.map((r) => (
             <tr

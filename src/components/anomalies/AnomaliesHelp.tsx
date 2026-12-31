@@ -87,7 +87,11 @@ export function AnomaliesHelp() {
               items={[
                 [
                   "What is in it",
-                  "Your alert rules that are over their limit, plus checks that run by themselves over the last 24 hours. The list is checked when you open the page or click Refresh.",
+                  "Your alert rules that are over their limit, plus checks that run by themselves. The list is checked when you open the page, change the window or click Refresh.",
+                ],
+                [
+                  "Window",
+                  "At the top of the page: how far back the list and the tabs look. This browser remembers your choice. Alert rules keep their own windows, and the check for stopped trunks always looks at the last 2 hours.",
                 ],
                 ["Alert", "Clear enough to act on now."],
                 ["Warning", "Worth a look, but may turn out to be nothing."],
@@ -119,10 +123,7 @@ export function AnomaliesHelp() {
                   "Label Volume",
                   "Number of calls matching a label. Below catches something that has gone quiet.",
                 ],
-                [
-                  "Long Call",
-                  "Calls longer than the threshold, in seconds.",
-                ],
+                ["Long Call", "Calls longer than the threshold, in seconds."],
                 [
                   "Quality Degradation",
                   "Calls with poor MOS, jitter, latency or packet loss.",
@@ -206,8 +207,8 @@ export function AnomaliesHelp() {
               ]}
             />
             <p className="text-muted-foreground">
-              Failures must involve several different numbers and callers, so one
-              person redialing a bad number is ignored.
+              Failures must involve several different numbers and callers, so
+              one person redialing a bad number is ignored.
             </p>
           </Section>
 
@@ -227,8 +228,8 @@ export function AnomaliesHelp() {
                 see how wide the problem is.
               </li>
               <li>
-                Use a short window while a problem is happening, and 3 or 7 days
-                for a slow one or a route with few calls.
+                Set <strong>Window</strong> short while a problem is happening,
+                and to 3 or 7 days for a slow one or a route with few calls.
               </li>
             </ol>
           </Section>
