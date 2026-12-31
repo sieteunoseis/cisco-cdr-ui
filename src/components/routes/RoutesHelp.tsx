@@ -79,7 +79,10 @@ export function RoutesHelp() {
           <Section title="Anomaly settings">
             <Terms
               items={[
-                ["Window", "How far back to look for current failures."],
+                [
+                  "Window",
+                  "How far back to look for current failures. Defaults to 24 hours. Use a shorter one while a problem is happening, because a brief outage is diluted by a full day of good calls.",
+                ],
                 [
                   "Baseline days",
                   "How many previous days define normal. Each day is compared at the same time of day as the window.",

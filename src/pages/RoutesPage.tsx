@@ -169,7 +169,7 @@ function StatusCard() {
 // ------------------------------------------------------------- anomalies
 
 function AnomaliesTab() {
-  const [window, setWindow] = useState("60");
+  const [window, setWindow] = useState("1440");
   const [baselineDays, setBaselineDays] = useState("14");
   const [sigma, setSigma] = useState("3");
   const [showAll, setShowAll] = useState(false);
@@ -330,7 +330,7 @@ function AnomaliesTab() {
 // ------------------------------------------------------------- carriers
 
 function CarriersTab() {
-  const [window, setWindow] = useState("60");
+  const [window, setWindow] = useState("1440");
   const [showAll, setShowAll] = useState(false);
   const [rows, setRows] = useState<CarrierAnomaly[]>([]);
   const [loading, setLoading] = useState(false);
