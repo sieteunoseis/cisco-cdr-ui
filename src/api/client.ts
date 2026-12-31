@@ -627,6 +627,25 @@ export interface RouteAnomaly {
   failing_callers: string;
 }
 
+export interface CarrierAnomaly {
+  npa: string;
+  carrier: string;
+  route: string;
+  level: "alert" | "warning" | null;
+  attempts: string;
+  network_failures: string;
+  failing_numbers: string;
+  failing_callers: string;
+  capacity_failures: string;
+  caller_hangups: string;
+  failure_rate: string | null;
+  baseline_rate: string | null;
+  baseline_attempts: string;
+  top_causes: string | null;
+  other_route: string | null;
+  other_route_rate: string | null;
+}
+
 export interface RouteStatsStatus {
   rebuilt_at: string | null;
   refreshed_at: string | null;
@@ -694,6 +713,13 @@ export function getRouteAnomalies(params: Record<string, string>) {
   const qs = new URLSearchParams(params).toString();
   return apiFetch<{ count: number; results: RouteAnomaly[] }>(
     `/api/v1/routes/anomalies?${qs}`,
+  );
+}
+
+export function getCarrierAnomalies(params: Record<string, string>) {
+  const qs = new URLSearchParams(params).toString();
+  return apiFetch<{ count: number; results: CarrierAnomaly[] }>(
+    `/api/v1/routes/carrier-anomalies?${qs}`,
   );
 }
 

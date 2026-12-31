@@ -37,7 +37,8 @@ function Terms({ items }: { items: [string, string][] }) {
   );
 }
 
-// Thresholds here mirror route_npa_anomalies() in cisco-cdr-processor.
+// Thresholds here mirror route_npa_anomalies() and
+// route_carrier_anomalies() in cisco-cdr-processor.
 export function RoutesHelp() {
   return (
     <Dialog>
@@ -156,6 +157,42 @@ export function RoutesHelp() {
               baseline the pair is now. The deviation is never taken as less
               than 2 points, and is set to 5 points when there are fewer than 3
               days of baseline data (the <strong>n</strong> beside Baseline).
+            </p>
+          </Section>
+
+          <Section title="Carriers tab: warnings and alerts">
+            <p className="text-muted-foreground">
+              Splits each area code and route by the called number's carrier and
+              compares it with the previous 7 days. Every condition for a level
+              must be met. Warnings are only shown on this page.
+            </p>
+            <table className="w-full text-left">
+              <thead className="border-b border-border">
+                <tr>
+                  <th className="py-1 pr-3 font-medium">Condition</th>
+                  <th className="py-1 pr-3 font-medium">Warning</th>
+                  <th className="py-1 font-medium">Alert</th>
+                </tr>
+              </thead>
+              <tbody className="text-muted-foreground">
+                {[
+                  ["Attempts", "8+", "10+"],
+                  ["Network failures", "3+", "5+"],
+                  ["Different numbers and callers", "2+ each", "3+ each"],
+                  ["Points above baseline", "8+", "10+"],
+                ].map(([condition, warning, alert]) => (
+                  <tr key={condition}>
+                    <td className="py-1 pr-3">{condition}</td>
+                    <td className="py-1 pr-3">{warning}</td>
+                    <td className="py-1">{alert}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="text-muted-foreground">
+              A high <strong>Caller hangup</strong> count with few network
+              failures can mean callers are hearing silence or a recording.
+              Calls to prefixes with no known carrier are left out.
             </p>
           </Section>
 

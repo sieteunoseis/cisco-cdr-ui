@@ -13,6 +13,7 @@ import {
   getRouteStatsStatus,
   requestRouteRebuild,
   getRouteAnomalies,
+  getCarrierAnomalies,
   getRouteStats,
   getRouteRules,
   createRouteRule,
@@ -24,6 +25,7 @@ import {
   deleteCauseClass,
   type RouteStatsStatus,
   type RouteAnomaly,
+  type CarrierAnomaly,
   type RouteStatsRow,
   type RouteRule,
   type RouteRuleInput,
@@ -303,6 +305,144 @@ function AnomaliesTab() {
               <td className={TD}>
                 {r.score == null ? "—" : Number(r.score).toFixed(1)}
               </td>
+              <td className={`${TD} text-xs`}>{r.top_causes || "—"}</td>
+              <td className={TD}>
+                {r.other_route
+                  ? `${r.other_route} ${pct(r.other_route_rate)}`
+                  : "—"}
+              </td>
+              <td className={TD}>
+                <Link
+                  className="text-primary underline-offset-4 hover:underline text-xs"
+                  to={searchLink(r.npa, searchRange)}
+                >
+                  Calls
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </Table>
+      )}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------- carriers
+
+function CarriersTab() {
+  const [window, setWindow] = useState("60");
+  const [showAll, setShowAll] = useState(false);
+  const [rows, setRows] = useState<CarrierAnomaly[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    setLoading(true);
+    getCarrierAnomalies({ window, ...(showAll ? { all: "true" } : {}) })
+      .then((r) => {
+        setRows(r.results);
+        setError(null);
+      })
+      .catch((err) => setError(errMsg(err)))
+      .finally(() => setLoading(false));
+  }, [window, showAll]);
+
+  useEffect(() => {
+    // same pattern as AnomaliesTab
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load();
+  }, [load]);
+
+  const searchRange =
+    Number(window) <= 60 ? "1h" : `${Math.ceil(Number(window) / 60)}h`;
+
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
+        The same check split by the called number's carrier, to catch a problem
+        reaching one carrier's numbers. Compared with the previous 7 days.
+        Carrier is who the prefix was assigned to, so ported numbers may show
+        under their old carrier.
+      </p>
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <label className="text-xs text-muted-foreground mb-1 block">
+            Window
+          </label>
+          <Select value={window} onChange={(e) => setWindow(e.target.value)}>
+            <option value="30">30 min</option>
+            <option value="60">1 hour</option>
+            <option value="240">4 hours</option>
+            <option value="1440">24 hours</option>
+          </Select>
+        </div>
+        <label className="flex items-center gap-2 text-sm pb-2">
+          <Switch checked={showAll} onCheckedChange={setShowAll} />
+          Show all groups
+        </label>
+        <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+          {loading ? "Loading…" : "Refresh"}
+        </Button>
+      </div>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      {!error && !loading && rows.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          {showAll
+            ? "No calls in this window."
+            : "No warnings or alerts in this window."}
+        </p>
+      )}
+      {rows.length > 0 && (
+        <Table
+          head={[
+            "Level",
+            "Area code",
+            "Carrier",
+            "Route",
+            "Attempts",
+            "Network fail",
+            "Numbers / callers",
+            "Fail rate",
+            "Baseline",
+            "Capacity fail",
+            "Caller hangup",
+            "Top causes",
+            "Other route",
+            "",
+          ]}
+        >
+          {rows.map((r) => (
+            <tr
+              key={`${r.npa}-${r.carrier}-${r.route}`}
+              className="border-t border-border hover:bg-accent/50"
+            >
+              <td className={TD}>
+                {r.level === "alert" ? (
+                  <Badge variant="destructive">Alert</Badge>
+                ) : r.level === "warning" ? (
+                  <Badge variant="secondary">Warning</Badge>
+                ) : (
+                  "—"
+                )}
+              </td>
+              <td className={`${TD} font-mono`}>{r.npa}</td>
+              <td className={TD}>{r.carrier}</td>
+              <td className={TD}>{r.route}</td>
+              <td className={TD}>{r.attempts}</td>
+              <td className={TD}>{r.network_failures}</td>
+              <td className={TD}>
+                {r.failing_numbers} / {r.failing_callers}
+              </td>
+              <td className={TD}>{pct(r.failure_rate)}</td>
+              <td className={TD}>
+                {pct(r.baseline_rate)}
+                <span className="text-xs text-muted-foreground">
+                  {" "}
+                  ({Number(r.baseline_attempts).toLocaleString()} calls)
+                </span>
+              </td>
+              <td className={TD}>{r.capacity_failures}</td>
+              <td className={TD}>{r.caller_hangups}</td>
               <td className={`${TD} text-xs`}>{r.top_causes || "—"}</td>
               <td className={TD}>
                 {r.other_route
@@ -813,12 +953,16 @@ export function RoutesPage() {
       <Tabs defaultValue="anomalies">
         <TabsList>
           <TabsTrigger value="anomalies">Anomalies</TabsTrigger>
+          <TabsTrigger value="carriers">Carriers</TabsTrigger>
           <TabsTrigger value="area-codes">Area codes</TabsTrigger>
           <TabsTrigger value="rules">Route rules</TabsTrigger>
           <TabsTrigger value="causes">Cause classes</TabsTrigger>
         </TabsList>
         <TabsContent value="anomalies">
           <AnomaliesTab />
+        </TabsContent>
+        <TabsContent value="carriers">
+          <CarriersTab />
         </TabsContent>
         <TabsContent value="area-codes">
           <AreaCodesTab />
