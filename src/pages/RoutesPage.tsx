@@ -536,7 +536,7 @@ function AreaCodesTab() {
             "Answered",
             "Answer rate",
             "Caller hangup",
-            "Busy/no answer",
+            "Busy/no answer/not in service",
             "Capacity fail",
             "Network fail",
             "Network fail rate",
@@ -824,7 +824,7 @@ function RulesTab() {
 
 const CLASS_HELP: Record<CauseClassName, string> = {
   normal: "Normal clearing (caller hung up before answer)",
-  user: "Far end busy / no answer — not a network problem",
+  user: "Far end busy / no answer / number not in service — not a network problem",
   capacity: "No circuit / congestion — our trunks are full",
   network: "Everything else — counts toward anomaly alerts",
 };

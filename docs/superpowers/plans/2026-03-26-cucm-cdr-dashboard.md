@@ -68,14 +68,14 @@
 - [ ] **Step 1: Initialize git repo**
 
 ```bash
-cd /Users/wordenj/Developer/cucm-cdr-dashboard
+cd ~/projects/cucm-cdr-dashboard
 git init
 ```
 
 - [ ] **Step 2: Create the project with Vite**
 
 ```bash
-cd /Users/wordenj/Developer/cucm-cdr-dashboard
+cd ~/projects/cucm-cdr-dashboard
 npm create vite@latest . -- --template react-ts
 ```
 
@@ -175,7 +175,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": {
-        target: process.env.VITE_API_URL || "https://cucm-cdr.tuce.ohsu.edu",
+        target: process.env.VITE_API_URL || "https://cdr.example.com",
         changeOrigin: true,
       },
     },
@@ -210,13 +210,13 @@ npx shadcn@latest add button input badge tabs accordion card separator scroll-ar
 `.env`:
 
 ```
-VITE_API_URL=https://cucm-cdr.tuce.ohsu.edu
+VITE_API_URL=https://cdr.example.com
 ```
 
 `.env.example`:
 
 ```
-VITE_API_URL=https://cucm-cdr.tuce.ohsu.edu
+VITE_API_URL=https://cdr.example.com
 ```
 
 - [ ] **Step 8: Update .gitignore**
@@ -512,7 +512,7 @@ export function useTheme() {
 Open browser console at http://localhost:5173 and run:
 
 ```javascript
-fetch("https://cucm-cdr.tuce.ohsu.edu/api/v1/health")
+fetch("https://cdr.example.com/api/v1/health")
   .then((r) => r.json())
   .then(console.log);
 ```

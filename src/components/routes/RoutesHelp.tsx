@@ -147,7 +147,7 @@ export function RoutesHelp() {
               <li>
                 Failures to at least 3 different numbers from at least 3
                 different callers, so one person redialing a bad number is
-                ignored
+                ignored. Systems with several lines, such as a fax server, can be grouped to count as one caller
               </li>
               <li>Fail rate at least 10 points above baseline</li>
               <li>Fail rate above baseline by more than the sigma setting</li>
@@ -207,7 +207,10 @@ export function RoutesHelp() {
                   "Capacity fail",
                   "No free channel or congestion, usually full trunks. Shown but not scored.",
                 ],
-                ["Busy/no answer", "The far end was busy or did not pick up."],
+                [
+                  "Busy/no answer/ not in service",
+                  "The far end was busy, did not pick up, or the number is not in service (cause 1). Not scored, so a carrier wrongly reporting good numbers as not in service will not be flagged.",
+                ],
                 ["Caller hangup", "The caller hung up before an answer."],
               ]}
             />

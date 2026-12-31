@@ -46,7 +46,7 @@ export function ResultRow({
   const isConnected = result.datetimeconnect != null;
   const matchedRules = matchLabelRules(result, rules);
   // "Recording" is an ordinary label now (portable across deployments,
-  // not a hardcoded OHSU device-naming assumption) — its badge renders
+  // not a hardcoded site-specific device-naming assumption) — its badge renders
   // via matchedRules below like any other label. Transfer/conference
   // suppression still depends on it being present by that name, so it
   // falls away silently if the label is renamed or disabled rather than
